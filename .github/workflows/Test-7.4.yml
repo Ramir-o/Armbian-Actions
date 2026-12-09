@@ -82,7 +82,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Initialization environment
+      - name: Initialization Environment
         id: init
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -103,7 +103,7 @@ jobs:
           sudo rm -rf ~/{.cargo,.dotnet,.rustup}
           sudo ln -sf /usr/share/zoneinfo/${TZ} /etc/localtime
 
-      - name: Create simulated physical disk
+      - name: Create Simulated Physical Disk
         id: disk
         run: |
           mnt_size=$(expr $(df -h /mnt | tail -1 | awk '{print $4}' | sed 's/[[:alpha:]]//g' | sed 's/\..*//') - 1)
@@ -151,7 +151,36 @@ jobs:
           ip -br a
           curl -s --max-time 5 https://ipinfo.io | grep -E "ip|city|region|country|org" || true
 
-      - name: Download source code
+      - name: Show Detailed Runner Hardware Info
+        run: |
+          echo "==================== 1. 系统与内核 ===================="
+          uname -a
+          cat /etc/os-release | grep -E "PRETTY_NAME|VERSION="
+          
+          echo -e "\n==================== 2. 宿主机/虚拟化机型 ===================="
+          sudo dmidecode -t system 2>/dev/null | grep -E "Manufacturer|Product Name|Version" || echo "无法读取 DMI 信息 (常见于部分 ARM64 虚拟机)"
+          systemd-detect-virt || true
+
+          echo -e "\n==================== 3. CPU 详细信息 ===================="
+          lscpu
+          echo "物理核心与线程数: $(nproc) vCPU"
+
+          echo -e "\n==================== 4. 内存与 Swap ===================="
+          free -h
+          sudo dmidecode -t memory 2>/dev/null | grep -E "Size:|Type:|Speed:" | grep -v "No Module Installed" || true
+
+          echo -e "\n==================== 5. 磁盘与分区 ===================="
+          lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT
+          df -hT
+
+          echo -e "\n==================== 6. PCI 设备与显卡 ===================="
+          lspci 2>/dev/null || echo "无 PCI 设备或未安装 pciutils"
+
+          echo -e "\n==================== 7. 网络与公网出口 ===================="
+          ip -br a
+          curl -s --max-time 5 https://ipinfo.io | grep -E "ip|city|region|country|org" || true
+
+      - name: Download Source Code
         working-directory: /mnt/workdir
         run: |
           df -hT ${PWD}
@@ -167,7 +196,7 @@ jobs:
             echo "PR is empty or not numeric, skip merge."
           fi
 
-      - name: Apply patches
+      - name: Apply Patches
         working-directory: /mnt/workdir/build
         run: |
           "${GITHUB_WORKSPACE}/scripts/apply_patches.sh"
@@ -191,7 +220,7 @@ jobs:
           cp -f ${GITHUB_WORKSPACE}/patch/JP/rk3566-jp-tvbox.dts patch/kernel/archive/rockchip64-7.4/dt/ || true
           cp -f ${GITHUB_WORKSPACE}/patch/TVI/rk3399-tvi3315a.dts patch/kernel/archive/rockchip64-7.4/dt/ || true
 
-      - name: Compile Kernel [ ${{ inputs.LinuxFamily }} ${{ inputs.BRANCH }} ] [ rc${{ inputs.RC_VERSION }} ]
+      - name: Compile Kernel [ ${{ inputs.LinuxFamily }} ${{ inputs.BRANCH }} ] [ RC${{ inputs.RC_VERSION }} ]
         working-directory: /mnt/workdir/build
         run: |
           BoardFamily=${{ inputs.LinuxFamily }}
@@ -245,7 +274,7 @@ jobs:
           tar -tzf "../kernel-${KERNEL_VERSION}-${LINUX_FAMILY}.tar.gz" > /dev/null || { echo "Failed to verify tar.gz file"; exit 1; }
           echo "TARGET_FILE=kernel-${KERNEL_VERSION}-${LINUX_FAMILY}.tar.gz" >> "${GITHUB_ENV}"
 
-      - name: Upload Kernel to Release
+      - name: Upload Kernel To Release
         uses: ophub/upload-to-releases@main
         with:
           tag: "Kernel-${{ env.LINUX_FAMILY }}"
@@ -265,7 +294,7 @@ jobs:
         run: |
           "${GITHUB_WORKSPACE}/scripts/sha256.sh"
 
-      - name: Upload SHA256 to Release
+      - name: Upload SHA256 To Release
         uses: ophub/upload-to-releases@main
         with:
           tag: "Kernel-${{ env.LINUX_FAMILY }}"
@@ -280,7 +309,7 @@ jobs:
             - Usage: After extraction, install the packages (e.g. `dpkg -i *.deb`)
             - Included: `linux-dtb` `linux-headers` `linux-image` `linux-libc-dev`
 
-      - name: Delete releases and workflows runs
+      - name: Delete Releases And Workflows Runs
         uses: ophub/delete-releases-workflows@main
         with:
           delete_releases: false
@@ -300,7 +329,7 @@ jobs:
           echo "Workflow duration: ${duration} seconds"
           echo "DURATION=${duration}" >> "${GITHUB_ENV}"
 
-      - name: Telegram notification
+      - name: Telegram Notification
         run: |
           HOURS=$(( ${{ env.DURATION }} / 3600 ))
           MINUTES=$(( ( ${{ env.DURATION }} % 3600 ) / 60 ))
