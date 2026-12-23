@@ -301,7 +301,7 @@ jobs:
             exit 0
           else
             echo "Sending message: ${MSG}"
-            curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" -d "chat_id=${{ secrets.TELEGRAM_ID }}&text=${MSG}&parse_mode=Markdown" >/dev/null 2>&1
+            curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" -d "chat_id=${{ secrets.TELEGRAM_ID }}&text=${MSG}&parse_mode=Markdown" >/dev/null 2>&1 || echo "Telegram notification failed, skipping."
           fi
 
   Cleanup:
