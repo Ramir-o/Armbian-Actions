@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       LinuxFamily:
-        description: 'Linux Family（逗号分隔，例如 rockchip64,meson64,meson,rk35xx）'
+        description: 'Linux Family（逗号分隔，例如 rockchip64,meson64,meson,rk35xx,x86）'
         required: true
         default: 'rockchip64'
         type: string
@@ -47,15 +47,18 @@ jobs:
                   return branch in {"vendor", "vendor-next"}
               if family == "meson":
                   return branch in {"current"}
-              if family in {"rockchip64", "meson64"}:
+              if family in {"rockchip64", "meson64", "sunxi64", "x86"}:
                   return branch != "vendor"
               return True
+
+          def select_runner(family):
+              return "ubuntu-26.04" if "x86" in family.lower() else "ubuntu-26.04-arm"
 
           families = parse_csv("LINUX_FAMILY_INPUT")
           branches = parse_csv("BRANCH_INPUT")
 
           include = [
-              {"linux_family": family, "branch": branch}
+              {"linux_family": family, "branch": branch,"runner": select_runner(family)}
               for family, branch in itertools.product(families, branches)
               if is_valid_combo(family, branch)
           ]
@@ -78,7 +81,7 @@ jobs:
     needs: Prepare-Matrix
     if: ${{ needs.Prepare-Matrix.outputs.count != '0' }}
     name: Build [ ${{ matrix.linux_family }} ${{ matrix.branch }} ]
-    runs-on: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
     strategy:
@@ -191,6 +194,7 @@ jobs:
             rk35xx)     BoardFamily="rock-5c" ;;
             arm64)      BoardFamily="uefi-arm64" ;;
             meson)      BoardFamily="onecloud" ;;
+            x86)        BoardFamily="uefi-x86" ;;
           esac
           ./compile.sh kernel BOARD=${BoardFamily} BRANCH=${{ matrix.branch }} PREFER_DOCKER=yes DOCKER_ARMBIAN_BASE_IMAGE=ubuntu:resolute DEB_COMPRESS=xz SHARE_LOG=yes
 
